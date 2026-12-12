@@ -203,7 +203,7 @@ paladin:{n:'Divine Light',ic:117,tint:'#ffe070',cd:24,d:'Heals 20% of the party\
 sorc:{n:'Meteor',ic:130,tint:'#ff6a20',cd:18,d:'Hurls a huge fireball at the thickest crowd',f:(c,r,P)=>{const g=G;let t=null,b=-1;for(const e of g.en){if(Math.hypot(e.x-c.x,e.y-c.y)>450)continue;let k=0;for(const o of g.en)if(Math.abs(o.x-e.x)<100&&Math.abs(o.y-e.y)<100)k++;if(k>b){b=k;t=e}}const tx=t?t.x:c.x+g.face*200,ty=t?t.y:c.y,a=Math.atan2(ty-c.y,tx-c.x),dd=Math.hypot(tx-c.x,ty-c.y);g.pr.push({kind:'fire',x:c.x,y:c.y,vx:Math.cos(a)*320,vy:Math.sin(a)*320,d:14*P*(1+.35*r),br:130+15*r,burn:2*P,hit:new Set(),a,life:dd/320+.05})}},
 frost:{n:'Deep Freeze',ic:128,cd:24,d:'Freezes every monster on screen (not bosses) and chills them',f:(c,r,P)=>{const g=G,vb=viewBox();g.buf.freeze=Math.max(g.buf.freeze||0,2.5+.5*r);for(const e of g.en)if(e.x>vb[0]&&e.x<vb[2]&&e.y>vb[1]&&e.y<vb[3])hurt(e,3*P*(1+.35*r));g.flash=.35;sfx('zap')}}};
 const abCd=id=>ABIL[id].cd*(1-.08*ST('acdr'));
-function cast(i){const g=G;if(!g||g.phase!=='play'||g.pickOpen||g.paused)return;const id=g.party[i];if(!id||g.acd[id]>0)return;const c=cells().find(c=>c.id===id)||{x:g.x,y:g.y,id};ABIL[id].f(c,g.ab[id]||0,PW(id));g.acd[id]=abCd(id);g.dn.push({x:c.x,y:c.y-44,v:0,txt:ABIL[id].n,col:'#ffe9a0',big:1,t:0,pop:.12})}
+function cast(i){const g=G;if(!g||g.phase!=='play'||g.pickOpen||g.paused)return;const id=g.party[i];if(!id||g.acd[id]>0)return;const c=cells().find(c=>c.id===id)||{x:g.x,y:g.y,id};ABIL[id].f(c,g.ab[id]||0,PW(id));sfx('ab_'+id);g.acd[id]=abCd(id);g.dn.push({x:c.x,y:c.y-44,v:0,txt:ABIL[id].n,col:'#ffe9a0',big:1,t:0,pop:.12})}
 function buildAbar(){const b=$('abar');b.textContent='';G.party.forEach((id,i)=>{const a=ABIL[id],bt=el('button',{type:'button',className:'ab',title:`${i+1}: ${HEROES[id].n}, ${a.n}. ${a.d}`},img('ab_'+id),el('div',{className:'cdv'}),el('span',{className:'s'}),el('kbd',{textContent:i+1}));bt.onclick=()=>{cast(i);cv.focus&&cv.focus()};b.append(bt)})}
 function updAbar(){const g=G,b=$('abar');b.hidden=!(g&&g.phase==='play');$('vit').hidden=b.hidden;if(b.hidden)return;g.party.forEach((id,i)=>{const bt=b.children[i];if(!bt)return;const left=g.acd[id]||0,fr=left/abCd(id);bt.children[1].style.height=(fr*100)+'%';bt.children[2].textContent=left>0?Math.ceil(left):'';bt.classList.toggle('ready',left<=0)})}
 const ORDER=Object.keys(HEROES),STARTERS=['knight','cleric','ranger'];
@@ -364,6 +364,16 @@ const SFX={
  rv3:[.05,t=>{sw(t,130,260,'sine',.18,.5);[523,659,784,1046,1318].forEach((q,i)=>{sw(t+.05+i*.075,q,q,'square',.03,.22);sw(t+.05+i*.075,q*2,q*2,'sine',.03,.5)});[1568,2093].forEach(q=>sw(t+.45,q,q*.99,'triangle',.05,.9));nz(t+.4,.5,.05,7000,'highpass')}],
  rv4:[.05,t=>{nz(t,.4,.3,700,'lowpass',.8,90);sw(t,95,45,'sine',.35,.7);[523,659,784,1046].forEach((q,i)=>{sw(t+.12,q,q*1.003,'triangle',.07,1.8);sw(t+.12,q*1.006,q*1.006,'sawtooth',.012,1.6)});
   [2637,2349,2093,1760,1568,1319,1175,1047].forEach((q,i)=>sw(t+.35+i*.07,q,q*.99,'sine',.045,.5));[1047,1319,1568,2093].forEach((q,i)=>sw(t+.95+i*.04,q,q,'square',.025,.7));nz(t+.3,1.1,.06,8000,'highpass')}],
+ // hero abilities (keys 1-3): one cast sound each
+ ab_knight:[.1,t=>{sw(t,110,60,'sine',.3,.35);nz(t,.18,.2,900,'lowpass',.7,200);[440,660,990].forEach((q,i)=>sw(t+.02,q,q*.99,'square',.03-.006*i,.5))}],
+ ab_cleric:[.1,t=>{[0,.32].forEach(d=>{sw(t+d,90,50,'sine',.3,.18)});[147,175,220].forEach(q=>sw(t,q,q*.98,'sawtooth',.03,1));sw(t+.1,300,620,'sine',.05,.8)}],
+ ab_ranger:[.1,t=>{for(let i=0;i<6;i++)nz(t+i*.045,.1,.11,3000,'bandpass',.9,1300);[392,523,659].forEach((q,i)=>sw(t+i*.04,q,q*.6,'triangle',.07,.25))}],
+ ab_wizard:[.1,t=>{sw(t,2200,250,'sawtooth',.06,.22);nz(t,.12,.12,3200,'bandpass',2);nz(t+.08,1.1,.3,500,'lowpass',.7,70);sw(t+.08,70,35,'sine',.25,1)}],
+ ab_rogue:[.1,t=>{for(let i=0;i<5;i++)nz(t+i*.06,.08,.12,4200-i*350,'bandpass',.9,2000);sw(t,1500,2400,'triangle',.03,.3)}],
+ ab_berserker:[.1,t=>{sw(t,150,70,'sawtooth',.18,.7);sw(t,153,72,'square',.07,.7);nz(t,.25,.18,500,'lowpass',1,140);sw(t,80,40,'sine',.35,.3)}],
+ ab_paladin:[.1,t=>{[523,659,784,1046].forEach((q,i)=>sw(t+i*.05,q,q,'triangle',.06,1.2));[1568,2093,2637].forEach((q,i)=>sw(t+.25+i*.06,q,q*.99,'sine',.035,.7));nz(t+.2,.6,.04,7000,'highpass')}],
+ ab_sorc:[.1,t=>{nz(t,.6,.2,300,'bandpass',1.2,2400);sw(t,90,260,'sawtooth',.06,.6);sw(t+.5,140,45,'sine',.25,.4)}],
+ ab_frost:[.1,t=>{nz(t,.5,.12,6000,'highpass');[2637,2349,1976,1760].forEach((q,i)=>sw(t+i*.06,q,q*.97,'sine',.05,.5));sw(t,400,180,'triangle',.06,.6)}],
  rvtease:[.05,t=>{sw(t,55,190,'sine',.22,.6);sw(t,110,380,'triangle',.04,.6);nz(t,.6,.08,600,'bandpass',.8,3000)}]};
 function sfx(k){if(!AU.c||META.muted)return;const d=SFX[k];if(!d)return;const t=AU.c.currentTime;if(t-(SFXT[k]||-9)<d[0])return;SFXT[k]=t;try{d[1](t)}catch(e){}}
 const PRS={arrow:'twang',dagger:'swish',axe:'whoosh',taxe:'whoosh',fire:'fire',shard:'shimmer'};
